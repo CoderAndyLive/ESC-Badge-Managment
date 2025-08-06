@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eurovision Badge Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .hidden {
+            display: none;
+        }
+        .tab-button {
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-bottom: 2px solid transparent;
+            margin-right: 1rem;
+        }
+        .tab-active {
+            border-bottom-color: #3b82f6; /* Tailwind's blue-500 */
+            font-weight: 600;
+        }
+        /* Basic styling for log messages */
+        #log-messages p {
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+         #log-messages p:last-child {
+             border-bottom: none;
+             margin-bottom: 0;
+         }
+    </style>
+</head>
+<body class="bg-gray-100 p-6">
+    <div class="container max-w-4xl mx-auto bg-white shadow-md rounded-lg p-8">
+        <h1 class="text-2xl font-semibold text-blue-600 mb-6">Eurovision Badge Management</h1>
+
+        <div class="flex mb-4 border-b">
+            <button id="log-inventory-tab" class="tab-button tab-active">Log & Inventory</button>
+            <button id="data-entry-tab" class="tab-button">Data Entry</button>
+        </div>
+
+        <div id="password-view" class="view hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Enter Password for Data Entry</h2>
+            <div id="password-status" class="mb-4 p-3 rounded-md border bg-yellow-50 border-yellow-300 text-yellow-800">Please enter the admin password to access Data Entry.</div>
+            <div class="mb-4">
+                <label for="password-input" class="block text-gray-700 text-sm font-bold mb-2">Password:</label>
+                <input type="password" id="password-input" placeholder="Enter password" required class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="flex space-x-4 mt-6">
+                <button id="login-button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Log In</button>
+            </div>
+        </div>
+
+        <div id="data-entry-view" class="view hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Badge Data Entry</h2>
+            <div id="verification-status-entry" class="mb-4 p-3 rounded-md border bg-blue-50 border-blue-300 text-blue-800">Enter details for new badge types.</div>
+            <div class="mb-4">
+                <label for="badge-number-entry" class="block text-gray-700 text-sm font-bold mb-2">Badge Number/Code:</label>
+                <input type="text" id="badge-number-entry" placeholder="Enter unique badge number or code" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="badge-quantity-entry" class="block text-gray-700 text-sm font-bold mb-2">Total Quantity:</label>
+                <input type="number" id="badge-quantity-entry" placeholder="Enter total quantity" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" value="1" min="1">
+            </div>
+            <div class="mb-4">
+                <label for="badge-description-entry" class="block text-gray-700 text-sm font-bold mb-2">Description:</label>
+                <input type="text" id="badge-description-entry" placeholder="Enter description (e.g., Staff, Press)" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="flex space-x-4 mt-6">
+                <button id="add-badge-button-entry" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Add Badge Type</button>
+                <button id="clear-button-entry" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Clear Fields</button>
+            </div>
+        </div>
+
+        <div id="log-inventory-view" class="view">
+             <h2 class="text-xl font-semibold text-gray-800 mb-6">Badge Log & Inventory</h2>
+
+             <div id="search-section" class="mb-6 p-4 border rounded-md bg-gray-50">
+                 <h3 class="text-lg font-medium text-gray-700 mb-3">Search Checked Out Badges</h3>
+                 <div class="flex flex-col sm:flex-row sm:items-end space-y-3 sm:space-y-0 sm:space-x-3">
+                     <div class="flex-grow">
+                         <label for="search-log" class="block text-gray-700 text-sm font-bold mb-1">Search Term:</label>
+                         <input type="text" id="search-log" placeholder="Enter Badge #, Assigned Name, or Authorizer" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                     </div>
+                     <button id="search-button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full sm:w-auto">Search</button>
+                 </div>
+             </div>
+
+             <div id="search-results" class="mt-6 hidden">
+                 <h3 class="text-lg font-semibold text-gray-800 mb-4">Search Results</h3>
+                 <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto rounded-lg shadow border">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Badge #</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Assigned To</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Authorized By</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Checked Out Since</th>
+                            </tr>
+                        </thead>
+                        <tbody id="search-results-table" class="text-gray-700 bg-white">
+                            <tr><td colspan="4" class="text-center p-4 text-gray-500">No results found.</td></tr>
+                        </tbody>
+                    </table>
+                 </div>
+             </div>
+
+             <div class="mt-8 p-4 border rounded-md bg-gray-50">
+                 <h3 class="text-lg font-medium text-gray-700 mb-3">Log Badge Action</h3>
+                 <div id="verification-status-log" class="mb-4 p-3 rounded-md border bg-blue-50 border-blue-300 text-blue-800">Select an action and fill in the required details.</div>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="badge-number-log" class="block text-gray-700 text-sm font-bold mb-1">Badge Number/Code:</label>
+                        <input type="text" id="badge-number-log" placeholder="Enter badge number" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    </div>
+                     <div>
+                        <label for="log-action" class="block text-gray-700 text-sm font-bold mb-1">Action:</label>
+                        <select id="log-action" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white">
+                            <option value="" disabled selected>Select Action</option>
+                            <option value="checkout">Check Out</option>
+                            <option value="checkin">Check In</option>
+                            <option value="decrease">Decrease Total Quantity</option>
+                        </select>
+                    </div>
+                    <div id="person-name-container">
+                        <label for="person-name-log" class="block text-gray-700 text-sm font-bold mb-1">Assigned To:</label>
+                        <input type="text" id="person-name-log" placeholder="Enter name (required for check-in/out)" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    </div>
+                    <div id="authorized-by-container">
+                         <label for="authorized-by-log" class="block text-gray-700 text-sm font-bold mb-1">Authorized By:</label>
+                        <input type="text" id="authorized-by-log" placeholder="Enter your name (required for check-in/out)" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    </div>
+                    <div class="hidden md:col-span-2" id="decrease-reason-container">
+                        <label for="decrease-reason" class="block text-gray-700 text-sm font-bold mb-1">Reason for Decrease:</label>
+                        <input type="text" id="decrease-reason" placeholder="Enter reason (e.g., lost, broken)" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    </div>
+                 </div>
+                 <div class="flex mt-4">
+                     <button id="log-action-button-log" class="bg-indigo-500 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Log Action</button>
+                 </div>
+            </div>
+
+            <div id="inventory-status" class="mt-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">Inventory Summary</h3>
+                 <div class="p-4 border rounded-md bg-white shadow-sm">
+                    <p class="text-gray-700">Overall Total Badges: <span id="total-badges" class="font-semibold">0</span></p>
+                     <p class="text-gray-700">Overall Checked Out: <span id="total-checked-out" class="font-semibold">0</span></p>
+                    <p class="text-gray-700">Overall Available: <span id="total-available" class="font-semibold">0</span></p>
+                </div>
+            </div>
+
+            <div id="all-badges-table-section" class="mt-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">All Badge Types</h3>
+                 <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto rounded-lg shadow border">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Badge #</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Description</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Inventory (Checked Out / Total)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-badges-table-body" class="text-gray-700 bg-white">
+                            <tr><td colspan="3" class="text-center p-4 text-gray-500">No badge types added yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="checked-out-list" class="mt-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Currently Checked Out Badges</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto rounded-lg shadow border">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Badge #</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Assigned To</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Authorized By</th>
+                                <th class="px-4 py-2 text-left text-xs text-gray-600 font-semibold uppercase tracking-wider">Checked Out Since</th>
+                            </tr>
+                        </thead>
+                        <tbody id="checked-out-badges-list-table-body" class="text-gray-700 bg-white">
+                            <tr><td colspan="4" class="text-center p-4 text-gray-500">No badges currently checked out.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="log-messages-section" class="mt-8">
+                 <h3 class="text-lg font-semibold text-gray-800 mb-4">Activity Log</h3>
+                <div id="log-messages" class="mt-4 p-4 rounded-md border h-48 overflow-y-auto bg-gray-50 text-sm text-gray-600">
+                    <p>System initialized.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dataEntryTab = document.getElementById("data-entry-tab");
+        const logInventoryTab = document.getElementById("log-inventory-tab");
+        const dataEntryView = document.getElementById("data-entry-view");
+        const logInventoryView = document.getElementById("log-inventory-view");
+        const passwordView = document.getElementById("password-view");
+        const passwordInput = document.getElementById("password-input");
+        const loginButton = document.getElementById("login-button");
+        const passwordStatus = document.getElementById("password-status");
+
+        // Data Entry Elements
+        const verificationStatusEntry = document.getElementById("verification-status-entry");
+        const badgeNumberInputEntry = document.getElementById("badge-number-entry");
+        const badgeQuantityInputEntry = document.getElementById("badge-quantity-entry");
+        const badgeDescriptionInputEntry = document.getElementById("badge-description-entry");
+        const addBadgeButtonEntry = document.getElementById("add-badge-button-entry");
+        const clearButtonEntry = document.getElementById("clear-button-entry");
+
+        // Log & Inventory Elements
+        const searchInputLog = document.getElementById("search-log");
+        const searchButton = document.getElementById("search-button");
+        const searchResultsSection = document.getElementById("search-results");
+        const searchResultsTableBody = document.getElementById("search-results-table");
+
+        const verificationStatusLog = document.getElementById("verification-status-log");
+        const badgeNumberInputLog = document.getElementById("badge-number-log");
+        const personNameInputLog = document.getElementById("person-name-log");
+        const authorizedByInputLog = document.getElementById("authorized-by-log");
+        const logActionSelect = document.getElementById("log-action");
+        const logActionButtonLog = document.getElementById("log-action-button-log");
+        const decreaseReasonContainer = document.getElementById("decrease-reason-container");
+        const decreaseReasonInput = document.getElementById("decrease-reason");
+        const personNameContainer = document.getElementById("person-name-container");
+        const authorizedByContainer = document.getElementById("authorized-by-container");
+
+        const totalBadgesDisplay = document.getElementById("total-badges");
+        const totalCheckedOutDisplay = document.getElementById("total-checked-out");
+        const totalAvailableDisplay = document.getElementById("total-available");
+        const allBadgesTableBody = document.getElementById("all-badges-table-body");
+        const checkedOutBadgesTableBody = document.getElementById("checked-out-badges-list-table-body");
+        const logMessagesDiv = document.getElementById("log-messages");
+
+        // --- State Variables ---
+        const ADMIN_PASSWORD = "esc_2025admin!"; // CHANGE THIS IN PRODUCTION
+        let isLoggedIn = false; // Track login state
+        let allBadges = {}; // Main data store: { badgeNumber: { description, totalQuantity, checkedOutInstances: [{personName, authorizedBy, timestamp}], log: [] } }
+
+        // --- Utility Functions ---
+
+        function setStatusMessage(element, message, type = 'info') {
+            element.textContent = message;
+            element.className = 'mb-4 p-3 rounded-md border '; // Reset classes
+            switch (type) {
+                case 'success':
+                    element.classList.add('bg-green-50', 'border-green-300', 'text-green-800');
+                    break;
+                case 'error':
+                    element.classList.add('bg-red-50', 'border-red-300', 'text-red-800');
+                    break;
+                case 'warning':
+                     element.classList.add('bg-yellow-50', 'border-yellow-300', 'text-yellow-800');
+                    break;
+                case 'info':
+                default:
+                    element.classList.add('bg-blue-50', 'border-blue-300', 'text-blue-800');
+                    break;
+            }
+        }
+
+         function addLogMessage(message) {
+            const p = document.createElement('p');
+            p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            // Prepend to show newest first
+             logMessagesDiv.insertBefore(p, logMessagesDiv.firstChild);
+             // Optional: Limit log size
+             // while (logMessagesDiv.children.length > 50) {
+             //     logMessagesDiv.removeChild(logMessagesDiv.lastChild);
+             // }
+        }
+
+        function saveData() {
+            try {
+                 localStorage.setItem('eurovisionAllBadges', JSON.stringify(allBadges));
+                 console.log("Data saved.");
+            } catch (e) {
+                console.error("Error saving data to localStorage:", e);
+                setStatusMessage(verificationStatusLog, "Error saving data. Storage might be full.", "error");
+            }
+        }
+
+        function loadData() {
+            const savedBadges = localStorage.getItem('eurovisionAllBadges');
+            if (savedBadges) {
+                try {
+                    allBadges = JSON.parse(savedBadges);
+                    // Ensure data structure integrity after loading (add missing fields if needed)
+                    for (const key in allBadges) {
+                        if (!allBadges[key].checkedOutInstances) allBadges[key].checkedOutInstances = [];
+                         if (!allBadges[key].log) allBadges[key].log = [];
+                         if (allBadges[key].quantity !== undefined && allBadges[key].totalQuantity === undefined) {
+                             // Simple migration from old 'quantity'
+                             allBadges[key].totalQuantity = allBadges[key].quantity;
+                             delete allBadges[key].quantity;
+                         }
+                         if (allBadges[key].totalQuantity === undefined) allBadges[key].totalQuantity = 0; // Default if missing
+                         if (allBadges[key].checkedOut === true || allBadges[key].checkedOut === false) {
+                             // Attempt migration from old boolean 'checkedOut' - might be lossy
+                             if (allBadges[key].checkedOut === true && allBadges[key].checkedOutInstances.length === 0) {
+                                 // Can't know who checked it out, maybe add a placeholder? Or just fix totalQuantity?
+                                 // Let's assume quantity was available count in old system
+                                 // totalQuantity might be off here. Best effort.
+                                console.warn(`Migrating boolean 'checkedOut' for ${key}. Quantity might be inaccurate.`);
+                             }
+                            delete allBadges[key].checkedOut;
+                         }
+                    }
+                    console.log("Data loaded.");
+                } catch (e) {
+                     console.error("Error parsing data from localStorage:", e);
+                     allBadges = {}; // Reset if data is corrupt
+                    setStatusMessage(verificationStatusLog, "Error loading data. Starting fresh.", "error");
+                    localStorage.removeItem('eurovisionAllBadges'); // Remove corrupted data
+                }
+            } else {
+                allBadges = {};
+                 console.log("No saved data found.");
+            }
+        }
+
+        /**
+         * Iterates through all badges and removes any that have a totalQuantity of 0 or less.
+         * This acts as a cleanup routine.
+         * Returns true if any badges were removed, false otherwise.
+         */
+        function cleanupZeroQuantityBadges() {
+            let cleaned = false;
+            const badgesToRemove = []; // Collect keys to remove safely
+
+            for (const badgeNumber in allBadges) {
+                // Check if totalQuantity exists and is zero or less
+                if (allBadges[badgeNumber] && allBadges[badgeNumber].totalQuantity <= 0) {
+                    if (!allBadges[badgeNumber].checkedOutInstances || allBadges[badgeNumber].checkedOutInstances.length === 0) {
+                        badgesToRemove.push(badgeNumber);
+                    } else {
+                        console.warn(`Badge ${badgeNumber} has quantity <= 0 but items are still checked out. Cannot remove yet.`);
+                    }
+                }
+            }
+
+            // Remove the identified badges
+            if (badgesToRemove.length > 0) {
+                badgesToRemove.forEach(badgeNumber => {
+                    delete allBadges[badgeNumber];
+                    console.log(`Cleaned up zero-quantity badge type: ${badgeNumber}`);
+                    cleaned = true;
+                });
+                if (cleaned) {
+                    addLogMessage(`Removed ${badgesToRemove.length} badge type(s) with zero quantity.`);
+                }
+            }
+            return cleaned;
+        }
+
+        // --- Update Display Functions ---
+
+        function updateInventoryDisplay() {
+            let overallTotal = 0;
+            let overallCheckedOut = 0;
+
+            // Clear tables
+            allBadgesTableBody.innerHTML = '';
+            checkedOutBadgesTableBody.innerHTML = '';
+
+            const sortedBadgeNumbers = Object.keys(allBadges).sort();
+
+             if (sortedBadgeNumbers.length === 0) {
+                 allBadgesTableBody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-gray-500">No badge types added yet.</td></tr>';
+                 checkedOutBadgesTableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-gray-500">No badges currently checked out.</td></tr>';
+            } else {
+                 sortedBadgeNumbers.forEach(badgeNumber => {
+                    const badge = allBadges[badgeNumber];
+                    const checkedOutCount = badge.checkedOutInstances.length;
+                    const availableCount = badge.totalQuantity - checkedOutCount;
+
+                    overallTotal += badge.totalQuantity;
+                    overallCheckedOut += checkedOutCount;
+
+                    // Update All Badges Table
+                    const allRow = document.createElement("tr");
+                    allRow.classList.add('border-b'); // Add styling between rows
+                    allRow.innerHTML = `
+                        <td class="px-4 py-2">${badgeNumber}</td>
+                        <td class="px-4 py-2">${badge.description}</td>
+                        <td class="px-4 py-2">${checkedOutCount} / ${badge.totalQuantity}</td>
+                    `;
+                    allBadgesTableBody.appendChild(allRow);
+
+                    // Update Checked Out Badges Table
+                    badge.checkedOutInstances.forEach(instance => {
+                        const checkedOutRow = document.createElement("tr");
+                        checkedOutRow.classList.add('border-b');
+                        checkedOutRow.innerHTML = `
+                            <td class="px-4 py-2">${badgeNumber}</td>
+                            <td class="px-4 py-2">${instance.personName || "N/A"}</td>
+                            <td class="px-4 py-2">${instance.authorizedBy || "N/A"}</td>
+                            <td class="px-4 py-2">${instance.timestamp || "N/A"}</td>
+                        `;
+                        checkedOutBadgesTableBody.appendChild(checkedOutRow);
+                    });
+                });
+                 if (checkedOutBadgesTableBody.innerHTML === '') {
+                     checkedOutBadgesTableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-gray-500">No badges currently checked out.</td></tr>';
+                 }
+            }
+
+
+            // Update Summary
+            totalBadgesDisplay.textContent = overallTotal;
+            totalCheckedOutDisplay.textContent = overallCheckedOut;
+            totalAvailableDisplay.textContent = overallTotal - overallCheckedOut;
+        }
+
+        // --- Event Listeners ---
+
+        // Tab Switching
+        dataEntryTab.addEventListener("click", function () {
+            if (isLoggedIn) {
+                passwordView.classList.add("hidden");
+                dataEntryView.classList.remove("hidden");
+                logInventoryView.classList.add("hidden");
+                dataEntryTab.classList.add("tab-active");
+                logInventoryTab.classList.remove("tab-active");
+                setStatusMessage(verificationStatusEntry, "Enter details for new badge types.", "info");
+            } else {
+                passwordView.classList.remove("hidden");
+                dataEntryView.classList.add("hidden");
+                logInventoryView.classList.add("hidden");
+                 dataEntryTab.classList.add("tab-active"); // Keep tab active visually
+                logInventoryTab.classList.remove("tab-active");
+                setStatusMessage(passwordStatus, "Admin password required for Data Entry.", "warning");
+            }
+        });
+
+        logInventoryTab.addEventListener("click", function () {
+            passwordView.classList.add("hidden");
+            logInventoryView.classList.remove("hidden");
+            dataEntryView.classList.add("hidden");
+            logInventoryTab.classList.add("tab-active");
+            dataEntryTab.classList.remove("tab-active");
+            updateInventoryDisplay(); // Refresh inventory display when switching
+             setStatusMessage(verificationStatusLog, "Select an action or search checked out badges.", "info");
+             searchResultsSection.classList.add("hidden"); // Hide search results on tab switch
+        });
+
+        // Login
+        loginButton.addEventListener("click", function () {
+            const password = passwordInput.value; // Don't trim passwords
+            if (password === ADMIN_PASSWORD) {
+                isLoggedIn = true;
+                passwordView.classList.add("hidden");
+                dataEntryView.classList.remove("hidden"); // Show data entry view
+                logInventoryView.classList.add("hidden");
+                dataEntryTab.classList.add("tab-active"); // Ensure correct tab is active
+                logInventoryTab.classList.remove("tab-active");
+                setStatusMessage(verificationStatusEntry, "Login successful. You can now add badge types.", "success");
+                passwordInput.value = ""; // Clear password field
+                 addLogMessage("Admin logged in to Data Entry.");
+            } else {
+                setStatusMessage(passwordStatus, "Incorrect Password. Please try again.", "error");
+                passwordInput.value = "";
+                 addLogMessage("Failed login attempt for Data Entry.");
+            }
+        });
+
+         // Data Entry: Add Badge Type
+        addBadgeButtonEntry.addEventListener("click", function () {
+            if (!isLoggedIn) {
+                setStatusMessage(verificationStatusEntry, "You must be logged in to add badges.", "error");
+                // Optionally redirect to login
+                // dataEntryTab.click();
+                return;
+            }
+
+            const badgeNumber = badgeNumberInputEntry.value.trim().toUpperCase(); // Standardize case
+            const quantity = parseInt(badgeQuantityInputEntry.value, 10);
+            const description = badgeDescriptionInputEntry.value.trim();
+
+            if (badgeNumber && !isNaN(quantity) && quantity > 0 && description) {
+                if (allBadges[badgeNumber]) {
+                     setStatusMessage(verificationStatusEntry, `Badge number '${badgeNumber}' already exists. Cannot add duplicates.`, "error");
+                } else {
+                    allBadges[badgeNumber] = {
+                        description: description,
+                        totalQuantity: quantity,
+                        checkedOutInstances: [], // Start with none checked out
+                        log: [] // Initialize log
+                     };
+                    updateInventoryDisplay();
+                    saveData();
+                    setStatusMessage(verificationStatusEntry, `${quantity} badge(s) of type '${badgeNumber}' (${description}) added successfully.`, "success");
+                    addLogMessage(`Added badge type '${badgeNumber}' (${description}) with total quantity ${quantity}.`);
+                    // Clear fields after successful add
+                    badgeNumberInputEntry.value = "";
+                    badgeQuantityInputEntry.value = "1";
+                    badgeDescriptionInputEntry.value = "";
+                }
+            } else {
+                 setStatusMessage(verificationStatusEntry, "Please fill in all fields: Badge Number (unique), Total Quantity (>0), and Description.", "error");
+            }
+        });
+
+        // Data Entry: Clear Fields
+        clearButtonEntry.addEventListener("click", function() {
+            badgeNumberInputEntry.value = "";
+            badgeQuantityInputEntry.value = "1";
+            badgeDescriptionInputEntry.value = "";
+            setStatusMessage(verificationStatusEntry, "Input fields cleared.", "info");
+        });
+
+        // Log Action: Show/Hide Reason Field & Person/Auth Fields
+        logActionSelect.addEventListener("change", function () {
+            const action = logActionSelect.value;
+            if (action === "decrease") {
+                decreaseReasonContainer.classList.remove("hidden");
+                personNameContainer.classList.add('hidden'); // Hide person/auth for decrease
+                authorizedByContainer.classList.add('hidden');
+            } else {
+                decreaseReasonContainer.classList.add("hidden");
+                personNameContainer.classList.remove('hidden'); // Show person/auth for checkin/out
+                authorizedByContainer.classList.remove('hidden');
+            }
+             // Reset status on action change
+            setStatusMessage(verificationStatusLog, "Enter details for the selected action.", "info");
+        });
+
+
+        // Log Action: Perform Action
+        logActionButtonLog.addEventListener("click", function () {
+            const badgeNumber = badgeNumberInputLog.value.trim().toUpperCase(); // Standardize case
+            const action = logActionSelect.value;
+            const personName = personNameInputLog.value.trim();
+            const authorizedBy = authorizedByInputLog.value.trim();
+            const reason = decreaseReasonInput.value.trim();
+            const timestamp = new Date().toLocaleString();
+
+            // Input Validation (Keep this part as it is)
+            if (!badgeNumber) {
+                setStatusMessage(verificationStatusLog, "Badge Number is required.", "error");
+                return;
+            }
+            if (!action) {
+                setStatusMessage(verificationStatusLog, "Please select an Action.", "error");
+                return;
+            }
+            if (action === "decrease" && !reason) {
+                setStatusMessage(verificationStatusLog, "Reason is required when decreasing quantity.", "error");
+                return;
+            }
+            if ((action === "checkout" || action === "checkin") && (!personName || !authorizedBy)) {
+                setStatusMessage(verificationStatusLog, "Assigned To and Authorized By names are required for Check In/Out.", "error");
+                return;
+            }
+            if (!allBadges[badgeNumber] && action !== 'decrease') {
+                setStatusMessage(verificationStatusLog, `Badge '${badgeNumber}' does not exist in the system.`, "error");
+                return;
+            }
+
+            // Perform Action
+            let success = false;
+            let logMsg = "";
+            let badge = allBadges[badgeNumber]; // Get badge reference, might be undefined if it doesn't exist
+
+            try {
+                if ((action === "checkout" || action === "checkin") && !badge) {
+                    setStatusMessage(verificationStatusLog, `Badge '${badgeNumber}' does not exist in the system.`, "error");
+                    return;
+                }
+
+                switch (action) {
+                    case "checkout":
+                        if (badge.checkedOutInstances.length < badge.totalQuantity) {
+                            badge.checkedOutInstances.push({ personName, authorizedBy, timestamp });
+                            badge.log.push({ action, timestamp, authorizedBy, personName });
+                            logMsg = `Badge '${badgeNumber}' checked out to ${personName} (Authorized by: ${authorizedBy}).`;
+                            success = true;
+                        } else {
+                            setStatusMessage(verificationStatusLog, `Cannot check out Badge '${badgeNumber}'. All ${badge.totalQuantity} are already checked out.`, "error");
+                        }
+                        break;
+
+                    case "checkin":
+                        const indexToCheckIn = badge.checkedOutInstances.findIndex(inst => inst.personName === personName);
+                        if (indexToCheckIn !== -1) {
+                            const checkedInInstance = badge.checkedOutInstances.splice(indexToCheckIn, 1)[0];
+                            badge.log.push({ action, timestamp, authorizedBy, personName: checkedInInstance.personName });
+                            logMsg = `Badge '${badgeNumber}' checked in by ${personName} (Authorized by: ${authorizedBy}). Was assigned to ${checkedInInstance.personName}.`;
+                            success = true;
+                        } else {
+                            setStatusMessage(verificationStatusLog, `Cannot check in Badge '${badgeNumber}'. No badge checked out to '${personName}' found.`, "error");
+                        }
+                        break;
+
+                    case "decrease":
+                        if (!badge) {
+                            setStatusMessage(verificationStatusLog, `Badge '${badgeNumber}' does not exist in the system. Cannot decrease quantity.`, "error");
+                            return;
+                        }
+
+                        if (badge.totalQuantity > badge.checkedOutInstances.length) {
+                            badge.totalQuantity--;
+                            badge.log.push({ action: "decrease", timestamp, reason, authorizedBy: authorizedBy || 'System' });
+
+                            if (badge.totalQuantity === 0) {
+                                delete allBadges[badgeNumber];
+                                logMsg = `Total quantity for Badge '${badgeNumber}' decreased by 1 due to: ${reason}. Quantity reached 0, removing badge type.`;
+                            } else {
+                                logMsg = `Total quantity for Badge '${badgeNumber}' decreased by 1 due to: ${reason}. New total: ${badge.totalQuantity}.`;
+                            }
+                            success = true;
+                        } else if (badge.totalQuantity <= 0) {
+                            setStatusMessage(verificationStatusLog, `Cannot decrease quantity for Badge '${badgeNumber}'. Quantity is already ${badge.totalQuantity}.`, "error");
+                            if (badge.totalQuantity === 0) {
+                                delete allBadges[badgeNumber];
+                                logMsg = `Badge '${badgeNumber}' confirmed at quantity 0 and removed. Reason provided: ${reason}.`;
+                                success = true;
+                            }
+                        } else {
+                            setStatusMessage(verificationStatusLog, `Cannot decrease quantity for Badge '${badgeNumber}'. All ${badge.totalQuantity} are currently checked out. Check some in first.`, "error");
+                        }
+                        break;
+                }
+
+                if (success) {
+                    // *** NEW: Run cleanup routine BEFORE updating display ***
+                    const cleaned = cleanupZeroQuantityBadges();
+
+                    // Now update display, which will reflect any removals
+                    updateInventoryDisplay();
+                    saveData(); // Save the potentially modified allBadges object
+
+                    // Set status and log messages (keep this part)
+                    setStatusMessage(verificationStatusLog, logMsg, "success");
+                    addLogMessage(logMsg); // Log the primary action first
+
+                    // Clear inputs after successful action (keep this part)
+                    badgeNumberInputLog.value = "";
+                    logActionSelect.value = "";
+                    personNameInputLog.value = "";
+                    authorizedByInputLog.value = "";
+                    decreaseReasonInput.value = "";
+                    decreaseReasonContainer.classList.add("hidden");
+                    personNameContainer.classList.remove('hidden');
+                    authorizedByContainer.classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error("Error during log action:", e);
+                setStatusMessage(verificationStatusLog, `An unexpected error occurred: ${e.message}`, "error");
+            }
+        });
+
+        // Search Button Listener
+        searchButton.addEventListener("click", function () {
+            const searchTerm = searchInputLog.value.trim().toLowerCase();
+            searchResultsTableBody.innerHTML = ''; // Clear previous results
+            searchResultsSection.classList.remove("hidden"); // Show the results section
+
+            let resultsFound = false;
+
+            if (!searchTerm) {
+                 searchResultsTableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-gray-500">Please enter a search term.</td></tr>';
+                 return; // Don't search if term is empty
+            }
+
+            const sortedBadgeNumbers = Object.keys(allBadges).sort();
+
+            sortedBadgeNumbers.forEach(badgeNumber => {
+                const badge = allBadges[badgeNumber];
+                badge.checkedOutInstances.forEach(instance => {
+                    const badgeNumLower = badgeNumber.toLowerCase();
+                    const personLower = instance.personName?.toLowerCase() || '';
+                    const authLower = instance.authorizedBy?.toLowerCase() || '';
+
+                    if (badgeNumLower.includes(searchTerm) || personLower.includes(searchTerm) || authLower.includes(searchTerm)) {
+                        const row = document.createElement("tr");
+                        row.classList.add('border-b');
+                        row.innerHTML = `
+                            <td class="px-4 py-2">${badgeNumber}</td>
+                            <td class="px-4 py-2">${instance.personName || "N/A"}</td>
+                            <td class="px-4 py-2">${instance.authorizedBy || "N/A"}</td>
+                            <td class="px-4 py-2">${instance.timestamp || "N/A"}</td>
+                        `;
+                        searchResultsTableBody.appendChild(row);
+                        resultsFound = true;
+                    }
+                });
+            });
+
+            if (!resultsFound) {
+                searchResultsTableBody.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-gray-500">No checked out badges found matching "${searchInputLog.value.trim()}".</td></tr>`;
+            }
+             addLogMessage(`Searched checked out badges for term: "${searchTerm}". Found: ${resultsFound}.`);
+        });
+
+
+        // --- Initial Load ---
+        document.addEventListener("DOMContentLoaded", function () {
+            loadData();
+            updateInventoryDisplay();
+            // Default view is Log & Inventory
+            logInventoryView.classList.remove("hidden");
+            dataEntryView.classList.add("hidden");
+            passwordView.classList.add("hidden");
+            logInventoryTab.classList.add("tab-active");
+            dataEntryTab.classList.remove("tab-active");
+            setStatusMessage(verificationStatusLog, "System ready. Select an action or search.", "info");
+             addLogMessage("Badge Management System Loaded.");
+        });
+
+    </script>
+</body>
+</html>
